@@ -2,3 +2,5 @@
 .venv/
 .env
 set_credentials.ipynb
+__pycache__/
+.DS_Store
