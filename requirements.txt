@@ -4,3 +4,4 @@ gcsfs
 pyspark
 numpy
 requests
+google-cloud-storage
