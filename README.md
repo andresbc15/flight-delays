@@ -10,7 +10,7 @@
 |---|---|---|
 | Alejandro Mancillas | DJ-Taco | Visualization / db analysis (FAA activity) |
 | Andres Cojuangco | andresbc15 | Weather engineer / GitHub overseer |
-| Daniel Patel | <!-- TODO --> | Plane delays engineer (flights) |
+| Daniel Patel | danielpatel2000 | Plane delays engineer (flights) |
 | Alex Zeng-Yang | ahzengyang | Aircraft models engineer |
 | Jung Hoon (John) An | junghoona | Airport engineer / db analysis |
 
@@ -25,7 +25,6 @@ We've all been there, sitting at the airport amidst inconvenient weather, just p
 **Owner:** Daniel
 
 **Description:** One row per flight, including origin and destination airports. 3.0 GB on disk, 7,001,619 records.
-<!-- TODO: GCS path, how it was loaded -->
 
 **Schema (key columns):**
 
@@ -49,7 +48,6 @@ We've all been there, sitting at the airport amidst inconvenient weather, just p
 **Owner:** Andres
 
 **Description:** One row per airport per hour for 2025, about 175,200–219,000 rows (20–25 airports × 8,760 hours), roughly 10–13 MB. Collected through the API (no key needed), one request per airport using its latitude/longitude from OurAirports. Each row is tagged with the airport's IATA code for joining to flights.
-<!-- TODO: GCS path -->
 
 **Schema (key columns):**
 
@@ -147,7 +145,7 @@ ingest/
   airports/01_create_airports_rdd.ipynb  # download airports.csv, save to raw/airports
   faa_activity/get_and_upload.py      # download FAA OPSNET data, upload to raw/faa_activity (run locally)
   faa_activity/FAA_create_rdd.ipynb   # create RDD from raw FAA activity, save to clean/
-  weather/extract.py                  # <!-- TODO -->
+  weather/extract.py                  
   weather/weather_preview.py          # preview of the Open-Meteo request
 transform/
   aircraft/02_transform_aircraft.ipynb   # union + join + registration periods, save to clean/aircraft/aircrafts
@@ -169,3 +167,39 @@ requirements.txt
 ## Requirements
 
 See `requirements.txt`.
+
+---
+
+## Repository Structure
+
+```
+flight-delays/
+├── .git/
+├── analysis/
+│   ├── q1_carriers_routes/
+│   ├── q2_precipitation/
+│   ├── q3_aircraft_age/
+│   ├── q4_weather_routes/
+│   └── q5_root_cause/
+├── config/
+│   └── settings.py
+├── dashboard/
+├── ingest/
+│   ├── aircraft/
+│   ├── airports/
+│   ├── faa_activity/
+│   ├── flights/
+│   └── weather/
+└── transform/
+│   ├── aircraft/
+│   ├── airports/
+│   ├── combine/
+│   ├── faa_activity/
+│   ├── flights/
+│   └── weather/
+├── .gitignore
+├── README.md
+├── requirements.lock.txt
+└── requirements.txt
+```
+---
