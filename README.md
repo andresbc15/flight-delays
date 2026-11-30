@@ -133,36 +133,7 @@ We've all been there, sitting at the airport amidst inconvenient weather, just p
 | 5 | Flights → Aircraft | Tail_Number, FlightDate | tail_number, `prev_cancel_date < FlightDate ≤ cancel_date` | M:1 |
 | 6 | Flights → FAA Activity | Origin, FlightDate | airport, date | M:1 |
 
-## Repo Structure
 
-Run order within each dataset: `ingest/` first, then `transform/`. Notebooks run on the group Databricks cluster (not Serverless); GCP credentials come from Databricks Secrets via `config/settings.py`.
-
-```
-config/
-  settings.py                         # reads GCP credentials from Databricks Secrets
-ingest/
-  aircraft/01_ingest_aircraft.ipynb   # load MASTER/DEREG/ACFTREF from raw/, clean, save pair RDDs to clean/aircraft/
-  airports/01_create_airports_rdd.ipynb  # download airports.csv, save to raw/airports
-  faa_activity/get_and_upload.py      # download FAA OPSNET data, upload to raw/faa_activity (run locally)
-  faa_activity/FAA_create_rdd.ipynb   # create RDD from raw FAA activity, save to clean/
-  weather/extract.py                  
-  weather/weather_preview.py          # preview of the Open-Meteo request
-transform/
-  aircraft/02_transform_aircraft.ipynb   # union + join + registration periods, save to clean/aircraft/aircrafts
-  airports/02_preprocessing.ipynb     # filter top airports and columns, save to clean/airports
-requirements.txt
-```
-
-| Order | File | What it does |
-|---|---|---|
-| 1 | `ingest/aircraft/01_ingest_aircraft.ipynb` | Aircraft: load raw FAA files, clean, save pairs |
-| 2 | `transform/aircraft/02_transform_aircraft.ipynb` | Aircraft: build the joined registry table |
-| 3 | `ingest/airports/01_create_airports_rdd.ipynb` | Airports: download and save raw |
-| 4 | `transform/airports/02_preprocessing.ipynb` | Airports: clean and save |
-| 5 | `ingest/faa_activity/get_and_upload.py` → `FAA_create_rdd.ipynb` | FAA activity: upload raw, then clean |
-| … | <!-- TODO: flights, weather --> | |
-
-`set_credentials.ipynb`, key files (`*.json`) and data files are excluded via `.gitignore`.
 
 ## Requirements
 
@@ -175,26 +146,36 @@ See `requirements.txt`.
 ```
 flight-delays/
 ├── .git/
-├── analysis/
+├── analysis/                                # Each member has a specific question they need to answer to help guide the dashboard design
 │   ├── q1_carriers_routes/
 │   ├── q2_precipitation/
 │   ├── q3_aircraft_age/
 │   ├── q4_weather_routes/
 │   └── q5_root_cause/
-├── config/
+├── config/                                  # Secrets stored in databricks are pulled here
 │   └── settings.py
-├── dashboard/
-├── ingest/
+├── dashboard/                               # Dash-plotly code
+├── ingest/                                  # Load and extract each data from each source intogit s into GCP
 │   ├── aircraft/
+│   │   └── 01_ingest_aircraft.ipynb
 │   ├── airports/
+│   │   └── 01_create_airports_rdd.ipynb
 │   ├── faa_activity/
+│   │   ├── 01_ingest_raw_faa_activity.py
+│   │   └── faa_report_payload.txt           # Payload that will be used to send request for faa data
 │   ├── flights/
+│   │   └── flights_create_rdd.ipynb
 │   └── weather/
-└── transform/
+│       ├── extract.py                       # Request weather data
+│       └── weather_preview.py               # Old-preview of the weather data (will be deleted)
+├── transform/                               # Transformation scripts using Databricks spark
 │   ├── aircraft/
+│   │   └── 02_transform_aircraft.ipynb
 │   ├── airports/
+│   │   └── 02_preprocessing.ipynb
 │   ├── combine/
 │   ├── faa_activity/
+│   │   └── 02_transform_faa_activity.ipynb
 │   ├── flights/
 │   └── weather/
 ├── .gitignore
