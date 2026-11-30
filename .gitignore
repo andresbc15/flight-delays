@@ -1,7 +1,7 @@
 # Environments and secrets
 .venv/
 .env
-set_credentials.ipynb
+set_credentials*
 __pycache__/
 .DS_Store
 *.json
