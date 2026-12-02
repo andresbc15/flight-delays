@@ -5,3 +5,6 @@ pyspark
 numpy
 requests
 google-cloud-storage
+google-auth
+python-dotenv
+lxml
