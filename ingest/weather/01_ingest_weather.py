@@ -64,7 +64,7 @@ def fetch_weather(latitude: float, longitude: float) -> str:
         "timezone": "auto",
         "timeformat": "unixtime",
     }
-    response = requests.get(WEATHER_URL, params=params, timeout=60)
+    response = requests.get(WEATHER_URL, params=params, timeout=180)
     response.raise_for_status()
     return response.text
 
@@ -79,6 +79,9 @@ bucket = get_bucket()
 airports = retrieve_data_from_gcs(bucket, CLEAN_AIRPORTS_PREFIX, AIRPORT_COLUMNS)
 
 for iata_code, latitude, longitude in airports:
+    if bucket.blob(f"{RAW_WEATHER_PREFIX}/{iata_code}.json").exists():
+        print(f"Skipping{iata_code}, already saved")
+        continue
     raw_text = fetch_weather(float(latitude), float(longitude))
     path = save_raw_weather(bucket, iata_code, raw_text)
     time.sleep(5)
