@@ -1,4 +1,6 @@
 # Databricks notebook source
+import time
+
 import requests
 from google.cloud import storage
 from google.oauth2 import service_account
@@ -6,6 +8,8 @@ from google.oauth2 import service_account
 BUCKET_NAME = "flying-delays"
 SECRET_SCOPE = "gcp_scope-flying-delays"
 RAW_WEATHER_PREFIX = "raw/weather"
+CLEAN_AIRPORTS_PREFIX = "clean/airports/part-"
+AIRPORT_COLUMNS = [8, 4, 5]
 
 WEATHER_URL = "https://archive-api.open-meteo.com/v1/archive"
 FEATURES = [
@@ -18,12 +22,6 @@ FEATURES = [
 ]
 START_DATE = "2024-12-31"
 END_DATE = "2026-01-01"
-
-TEST_AIRPORTS = [
-    ("ATL", 33.6367, -84.428101),
-    ("JFK", 40.639447, -73.779317),
-    ("LAX", 33.942501, -118.407997),
-]
 
 
 def get_bucket() -> storage.Bucket:
@@ -43,6 +41,17 @@ def get_bucket() -> storage.Bucket:
     )
     client = storage.Client(project=project_id, credentials=credentials)
     return client.bucket(BUCKET_NAME)
+
+
+def retrieve_data_from_gcs(
+    bucket: storage.Bucket, file_name_prefix: str, column_list: list[int]
+) -> list[list[str]]:
+    output = []
+    for blob in bucket.list_blobs(prefix=file_name_prefix):
+        for line in blob.download_as_text().splitlines():
+            fields = line.split(",")
+            output.append([fields[i] for i in column_list])
+    return output
 
 
 def fetch_weather(latitude: float, longitude: float) -> str:
@@ -67,11 +76,12 @@ def save_raw_weather(bucket: storage.Bucket, iata_code: str, raw_text: str) -> s
 
 
 bucket = get_bucket()
+airports = retrieve_data_from_gcs(bucket, CLEAN_AIRPORTS_PREFIX, AIRPORT_COLUMNS)
 
-for iata_code, latitude, longitude in TEST_AIRPORTS:
-    raw_text = fetch_weather(latitude, longitude)
+for iata_code, latitude, longitude in airports:
+    raw_text = fetch_weather(float(latitude), float(longitude))
     path = save_raw_weather(bucket, iata_code, raw_text)
-    print(f"{iata_code}: {len(raw_text):,} characters -> {path}")
+    time.sleep(5)
 
 
 for blob in bucket.list_blobs(prefix=RAW_WEATHER_PREFIX):
