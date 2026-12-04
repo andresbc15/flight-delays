@@ -1,8 +1,11 @@
 # Databricks notebook source
+# MAGIC %run ../../config/gcp
+
+# COMMAND ----------
+
 import time
 
 import requests
-from config.gcp import get_bucket, retrieve_data_from_gcs, upload_to_gcs
 
 RAW_WEATHER_PREFIX = "raw/weather"
 CLEAN_AIRPORTS_PREFIX = "clean/airports/part-"

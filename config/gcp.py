@@ -1,27 +1,27 @@
-from config.settings import (
-    gcp_client_email,
-    gcp_private_key,
-    gcp_private_key_id,
-    gcp_project_id,
-)
+# Databricks notebook source
 from google.cloud import storage
 from google.oauth2 import service_account
 
+SECRET_SCOPE = "gcp_scope-flying-delays"
 BUCKET_NAME = "flying-delays"
 
 
 def get_bucket() -> storage.Bucket:
+    project_id = dbutils.secrets.get(scope=SECRET_SCOPE, key="project_id")
+    private_key = dbutils.secrets.get(scope=SECRET_SCOPE, key="private_key")
     credentials = service_account.Credentials.from_service_account_info(
         {
             "type": "service_account",
-            "project_id": gcp_project_id,
-            "client_email": gcp_client_email,
-            "private_key_id": gcp_private_key_id,
-            "private_key": gcp_private_key.replace("\\n", "\n"),
+            "project_id": project_id,
+            "client_email": dbutils.secrets.get(scope=SECRET_SCOPE, key="client_email"),
+            "private_key_id": dbutils.secrets.get(
+                scope=SECRET_SCOPE, key="private_key_id"
+            ),
+            "private_key": private_key.replace("\\n", "\n"),
             "token_uri": "https://oauth2.googleapis.com/token",
         }
     )
-    client = storage.Client(project=gcp_project_id, credentials=credentials)
+    client = storage.Client(project=project_id, credentials=credentials)
     return client.bucket(BUCKET_NAME)
 
 
