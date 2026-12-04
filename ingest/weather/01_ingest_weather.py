@@ -34,9 +34,15 @@ def fetch_weather(latitude: float, longitude: float) -> str:
         "timezone": "auto",
         "timeformat": "unixtime",
     }
-    response = requests.get(WEATHER_URL, params=params, timeout=180)
-    response.raise_for_status()
-    return response.text
+    for attempt in range(3):
+        try:
+            response = requests.get(WEATHER_URL, params=params, timeout=60)
+            response.raise_for_status()
+            return response.text
+        except requests.RequestException:
+            if attempt == 2:
+                raise
+            time.sleep(60)
 
 
 bucket = get_bucket()
