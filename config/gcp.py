@@ -1,6 +1,7 @@
 # Databricks notebook source
 from google.cloud import storage
 from google.oauth2 import service_account
+from pyspark import SparkContext
 
 SECRET_SCOPE = "gcp_scope-flying-delays"
 BUCKET_NAME = "flying-delays"
@@ -46,3 +47,21 @@ def upload_to_gcs(
 ) -> str:
     bucket.blob(file_name).upload_from_string(data, content_type=content_type)
     return f"gs://{BUCKET_NAME}/{file_name}"
+
+
+def set_spark_credentials(sc: SparkContext) -> None:
+    hconf = sc._jsc.hadoopConfiguration()
+    hconf.set("google.cloud.auth.service.account.enable", "true")
+    hconf.set("fs.gs.project.id", dbutils.secrets.get(scope=SECRET_SCOPE, key="project_id"))
+    hconf.set(
+        "fs.gs.auth.service.account.email",
+        dbutils.secrets.get(scope=SECRET_SCOPE, key="client_email"),
+    )
+    hconf.set(
+        "fs.gs.auth.service.account.private.key",
+        dbutils.secrets.get(scope=SECRET_SCOPE, key="private_key").replace("\\n", "\n"),
+    )
+    hconf.set(
+        "fs.gs.auth.service.account.private.key.id",
+        dbutils.secrets.get(scope=SECRET_SCOPE, key="private_key_id"),
+    )
