@@ -135,6 +135,16 @@ We've all been there, sitting at the airport amidst inconvenient weather, just p
 
 
 
+## Analysis Notebooks (HW3)
+
+**Run order:** `ingest/*/01_*` (raw data into GCS) → `transform/*/02_*` (pre-processed RDDs in `gs://flying-delays/clean/`) → `analysis/*/03_*` (EDA and visualizations). Each analysis notebook only reads pre-processed data from GCS, so the analysis notebooks can run in any order once the `01`/`02` steps are done. All processing uses RDDs on the team's dedicated (non-Serverless) Databricks cluster; GCP credentials come from Databricks Secrets via `config/settings.py`.
+
+| Notebook | Question | Input (GCS) | Output (GCS) |
+|---|---|---|---|
+| `analysis/q4_weather_routes/03_q4_weather_sensitive_routes.ipynb` | Q4: Do weather delays affect some routes more than others? Joins each flight to measured weather at its origin (departure hour) and destination (arrival hour), compares each route's delay rate in bad vs. good weather, ranks routes and charts the top 15. | `clean/delays/`, `clean/delays_columns.csv`, `clean/weather/` | `analysis/q4_weather_routes/` (CSV of ranked routes) |
+
+**Efficiency (Q4 notebook):** filtering and projecting early, broadcast variables (study airports and the weather lookup, replacing two shuffle joins: ~4× faster in testing), a single `reduceByKey` instead of `reduceByKey` + `groupByKey`, and `cache()`/`unpersist()` for reused RDDs. Each change is explained in a markdown cell next to the code, with before/after timings.
+
 ## Requirements
 
 See `requirements.txt`.
@@ -151,33 +161,35 @@ flight-delays/
 │   ├── q2_precipitation/
 │   ├── q3_aircraft_age/
 │   ├── q4_weather_routes/
+│   │   └── 03_q4_weather_sensitive_routes.ipynb
 │   └── q5_root_cause/
 ├── config/                                  # Secrets stored in databricks are pulled here
+│   ├── gcp.py
 │   └── settings.py
 ├── dashboard/                               # Dash-plotly code
-├── ingest/                                  # Load and extract each data from each source intogit s into GCP
+├── ingest/                                  # Load and extract each data from each source into GCP
 │   ├── aircraft/
 │   │   └── 01_ingest_aircraft.ipynb
 │   ├── airports/
-│   │   └── 01_create_airports_rdd.ipynb
+│   │   └── 01_ingest_airports.ipynb
 │   ├── faa_activity/
 │   │   ├── 01_ingest_raw_faa_activity.py
 │   │   └── faa_report_payload.txt           # Payload that will be used to send request for faa data
 │   ├── flights/
 │   │   └── flights_create_rdd.ipynb
 │   └── weather/
-│       ├── extract.py                       # Request weather data
-│       └── weather_preview.py               # Old-preview of the weather data (will be deleted)
+│       └── 01_ingest_weather.py
 ├── transform/                               # Transformation scripts using Databricks spark
 │   ├── aircraft/
 │   │   └── 02_transform_aircraft.ipynb
 │   ├── airports/
-│   │   └── 02_preprocessing.ipynb
+│   │   └── 02_transform_airports.ipynb
 │   ├── combine/
 │   ├── faa_activity/
 │   │   └── 02_transform_faa_activity.ipynb
 │   ├── flights/
 │   └── weather/
+│       └── 02_transform_weather.py
 ├── .gitignore
 ├── README.md
 ├── requirements.lock.txt
