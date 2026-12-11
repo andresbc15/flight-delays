@@ -137,7 +137,7 @@ We've all been there, sitting at the airport amidst inconvenient weather, just p
 
 ## Analysis Notebooks (HW3)
 
-**Run order:** `ingest/*/01_*` (raw data into GCS) → `transform/*/02_*` (pre-processed RDDs in `gs://flying-delays/clean/`) → `analysis/*/03_*` (EDA and visualizations). Each analysis notebook only reads pre-processed data from GCS, so the analysis notebooks can run in any order once the `01`/`02` steps are done. All processing uses RDDs on the team's dedicated (non-Serverless) Databricks cluster; GCP credentials come from Databricks Secrets via `config/settings.py`.
+**Run order:** `ingest/*/01_*` (raw data into GCS) → `transform/*/02_*` (pre-processed RDDs in `gs://flying-delays/clean/`) → `analysis/*/03_*` (EDA and visualizations). Each analysis notebook only reads pre-processed data from GCS, so the analysis notebooks can run in any order once the `01`/`02` steps are done. All processing uses RDDs on the team's dedicated (non-Serverless) Databricks cluster; GCP credentials come from Databricks Secrets via `config/gcp` (each notebook starts with `%run ../../config/gcp`).
 
 | Notebook | Question | Input (GCS) | Output (GCS) |
 |---|---|---|---|
