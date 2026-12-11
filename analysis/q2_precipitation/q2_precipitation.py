@@ -96,3 +96,46 @@ flights_weather = flights.join(weather)
 
 print(flights_weather.count())
 print(flights_weather.take(3))
+
+# COMMAND ----------
+
+# A "comparison group" is all flights at the same airport, in the same month, at the same
+# scheduled departure hour, e.g. (ATL, July, 17:00). Rainy flights are only compared with dry
+# flights from their own comparison group, so rain doesn't get blamed for delays that come
+# from busy hours or busy months.
+
+
+def to_comparison_record(item: tuple) -> tuple:
+    """
+    Re-key the joined table
+    - from:  ((airport, date, hour), ((month, delayed), precipitation))
+    - to: ((airport, month, hour), (delayed, precipitation))
+    Date is dropped because it was only needed to match the weather hour.
+    """
+    airport, date, hour = item[0]
+    (month, delayed), precipitation = item[1]
+    return ((airport, month, hour), (delayed, precipitation))
+
+
+# Cache it since dry and rainy flights will use the same data
+flights_by_comparison_group = flights_weather.map(to_comparison_record).cache()
+
+# Filter for dry and rainy flighs by preciptation value
+dry_flights = flights_by_comparison_group.filter(lambda row: row[1][1] == 0)
+rainy_flights = flights_by_comparison_group.filter(lambda row: row[1][1] > 0)
+
+print(dry_flights.count(), rainy_flights.count())
+print(rainy_flights.take(3))
+
+# COMMAND ----------
+
+# ((airport, month, hour), (delayed, precipitation))
+dry_flights_delay_rate = (
+    dry_flights.map(lambda row: (row[0], (row[1][0], 1)))
+    # sums the binary table (1 for delayed, 0 for not) and the total counts
+    .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
+    .mapValues(lambda totals: totals[0] / totals[1])
+)
+
+print(dry_flights_delay_rate.count())
+print(dry_flights_delay_rate.take(3))
