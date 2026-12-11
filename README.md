@@ -165,7 +165,8 @@ flight-delays/
 │   └── q5_root_cause/
 ├── config/                                  # Secrets stored in databricks are pulled here
 │   ├── gcp.py
-│   └── settings.py
+│   ├── settings.py
+│   └── utils.py
 ├── dashboard/                               # Dash-plotly code
 ├── ingest/                                  # Load and extract each data from each source into GCP
 │   ├── aircraft/
@@ -185,6 +186,7 @@ flight-delays/
 │   ├── airports/
 │   │   └── 02_transform_airports.ipynb
 │   ├── combine/
+│   │   └── 01_join_airport_and_weather.ipynb
 │   ├── faa_activity/
 │   │   └── 02_transform_faa_activity.ipynb
 │   ├── flights/
