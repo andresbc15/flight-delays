@@ -254,3 +254,91 @@ thresholds = {
 
 for airport, (sensitivity, rainy_flight_count) in airport_rain_sensitivity.collect():
     print(f"{airport}: {100 * sensitivity} points, threshold {thresholds[airport]}")
+
+# COMMAND ----------
+
+# AI generated: threshold heatmap by airport and rain bucket
+import math
+
+import pandas as pd
+import plotly.express as px
+
+THRESHOLD_ORDER = RAIN_BUCKETS + ["No clear threshold"]
+
+# {airport: (sensitivity, number of rainy flights)}
+sensitivity_by_airport = dict(airport_rain_sensitivity.collect())
+
+# Staircase order: lightest threshold at the top, most sensitive first within each threshold
+airport_order = sorted(
+    thresholds,
+    key=lambda airport: (
+        THRESHOLD_ORDER.index(thresholds[airport]),
+        -sensitivity_by_airport[airport][0],
+    ),
+)
+
+# Cell text: extra delayed flights per 100 departures, rounded down so under 10 never shows as 10
+# Cell color: same number, only from the airport's threshold onward (blank color = grey background)
+# Cells with fewer than 300 flights stay blank
+text_df = pd.DataFrame("", index=airport_order, columns=RAIN_BUCKETS)
+color_df = pd.DataFrame(index=airport_order, columns=RAIN_BUCKETS, dtype=float)
+for airport in airport_order:
+    threshold_column = THRESHOLD_ORDER.index(thresholds[airport])
+    for column, rain_bucket in enumerate(RAIN_BUCKETS):
+        sensitivity, flights = buckets_by_airport[airport].get(rain_bucket, (0, 0))
+        if flights >= MIN_FLIGHTS:
+            extra_delays = math.floor(100 * sensitivity)
+            text_df.loc[airport, rain_bucket] = str(extra_delays)
+            if column >= threshold_column:
+                color_df.loc[airport, rain_bucket] = extra_delays
+
+fig = px.imshow(
+    color_df,
+    color_continuous_scale=["#9ecae1", "#08519c"],
+    range_color=[10, 30],
+    aspect="auto",
+    labels={"x": "Rain in the departure hour (mm)", "y": ""},
+    title="Some airports see more delays in drizzle, others only in downpours",
+)
+fig.update_traces(text=text_df.values, texttemplate="%{text}")
+
+# Outline each airport's threshold cell
+for row, airport in enumerate(airport_order):
+    if thresholds[airport] in RAIN_BUCKETS:
+        column = RAIN_BUCKETS.index(thresholds[airport])
+        fig.add_shape(
+            type="rect",
+            x0=column - 0.5,
+            x1=column + 0.5,
+            y0=row - 0.5,
+            y1=row + 0.5,
+            line=dict(color="black", width=2),
+        )
+
+# Explain the box and the blank cells
+fig.add_annotation(
+    text=(
+        "<b>Box</b> = threshold: the lightest rain where extra delays reach 10+ and stay 10+ in heavier rain."
+        " Colored from there on."
+        "<br><b>Blank</b> = fewer than 300 flights."
+    ),
+    xref="paper",
+    yref="paper",
+    x=0,
+    y=1.01,
+    xanchor="left",
+    yanchor="bottom",
+    align="left",
+    showarrow=False,
+    font=dict(size=12),
+)
+
+fig.update_layout(
+    height=800,
+    coloraxis_showscale=False,
+    margin=dict(t=110, b=60),
+    plot_bgcolor="#eeeeee",
+)
+fig.update_xaxes(showgrid=False)
+fig.update_yaxes(showgrid=False)
+fig.show()
