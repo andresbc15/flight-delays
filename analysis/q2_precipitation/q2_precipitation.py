@@ -28,7 +28,7 @@ print(dict(zip(delays_columns, delays.first())))
 
 # COMMAND ----------
 
-# delays_columns and their indeces
+# delays_columns and their indices
 ORIGIN = delays_columns.index("Origin")
 FLIGHT_DATE = delays_columns.index("FlightDate")
 CRS_DEP_TIME = delays_columns.index("CRSDepTime")
@@ -44,8 +44,8 @@ airports = {
 
 def to_flight_row(row: list[str]) -> tuple:
     """
-    Take a row in the RDD and format, convert it into the correct types,
-    and it into key value pairs
+    Take a row in the RDD, convert it into the correct types,
+    and turn it into a key-value pair
     - key: (airport, date, hour)
     - value: (month, delayed)
     """
@@ -82,7 +82,7 @@ def to_weather_record(row: list[str]) -> tuple:
     return ((airport, date, hour), precipitation)
 
 
-# Filter out all rows with snow since we will onyl use rain
+# Filter out all rows with snow since we will only use rain
 # Precipitation includes both snow and rain
 weather = (
     sc.textFile(CLEAN_WEATHER_PATH)
@@ -120,7 +120,7 @@ def to_comparison_record(item: tuple) -> tuple:
 # Cache it since dry and rainy flights will use the same data
 flights_by_comparison_group = flights_weather.map(to_comparison_record).cache()
 
-# Filter for dry and rainy flighs by preciptation value
+# Filter for dry and rainy flights by precipitation value
 dry_flights = flights_by_comparison_group.filter(lambda row: row[1][1] == 0)
 rainy_flights = flights_by_comparison_group.filter(lambda row: row[1][1] > 0)
 
@@ -129,7 +129,7 @@ print(rainy_flights.take(3))
 
 # COMMAND ----------
 
-# Get the baseline delay right by airport month and hour
+# Get the baseline delay rate by airport, month and hour
 # ((airport, month, hour), (delayed, precipitation))
 dry_flights_delay_rate = (
     dry_flights.map(lambda row: (row[0], (row[1][0], 1)))
@@ -143,7 +143,7 @@ print(dry_flights_delay_rate.take(3))
 
 # COMMAND ----------
 
-# Join the dry flights baseline delay rate to rainly flights
+# Join the dry flights baseline delay rate to rainy flights
 rainy_flights_with_dry_rate = rainy_flights.join(dry_flights_delay_rate)
 
 # Rainy flights whose comparison group has no dry flights get dropped by the join
@@ -180,10 +180,10 @@ for airport, (
     )
 # COMMAND ----------
 
-# Bucke thte precipitation (mm)
+# Bucket the precipitation (mm)
 RAIN_BUCKETS = ["0.1–0.4", "0.5–0.9", "1–2.4", "2.5+"]
 
-# If the rain bucket gets 0.10 points or more, that bucket is the delay threshold
+# If the rain bucket gets 10 points (0.10) or more, that bucket is the delay threshold
 THRESHOLD_POINTS = 0.10
 MIN_FLIGHTS = 300
 
@@ -247,7 +247,7 @@ for (airport, rain_bucket), result in airport_precipitaion_bucket_sensitivity:
         buckets_by_airport[airport] = {}
     buckets_by_airport[airport][rain_bucket] = result
 
-# Get t hresholds for each aiprot for visualization
+# Get thresholds for each airport for visualization
 thresholds = {
     airport: find_threshold(buckets) for airport, buckets in buckets_by_airport.items()
 }
