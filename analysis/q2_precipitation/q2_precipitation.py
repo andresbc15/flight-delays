@@ -42,7 +42,7 @@ airports = {
 }
 
 
-def to_flight_record(row: list[str]) -> tuple:
+def to_flight_row(row: list[str]) -> tuple:
     """
     Take a row in the RDD and format, convert it into the correct types,
     and it into key value pairs
@@ -60,7 +60,7 @@ def to_flight_record(row: list[str]) -> tuple:
 flights = (
     delays.filter(lambda row: row[ORIGIN] in airports)
     .filter(lambda row: float(row[CANCELLED]) == 0)
-    .map(to_flight_record)
+    .map(to_flight_row)
 )
 
 print(flights.count())
@@ -168,7 +168,7 @@ airport_rain_sensitivity = (
     rainy_flights_with_dry_rate.map(to_airport_difference)
     .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
     .mapValues(lambda totals: (totals[0] / totals[1], totals[1]))
-    .sortBy(lambda record: record[1][0], ascending=False)
+    .sortBy(lambda row: row[1][0], ascending=False)
 )
 
 for airport, (
@@ -178,3 +178,79 @@ for airport, (
     print(
         f"{airport}: {100 * sensitivity_score} percentage points ({num_rainy_flights} rainy flights)"
     )
+# COMMAND ----------
+
+# Bucke thte precipitation (mm)
+RAIN_BUCKETS = ["0.1–0.4", "0.5–0.9", "1–2.4", "2.5+"]
+
+# If the rain bucket gets 0.10 points or more, that bucket is the delay threshold
+THRESHOLD_POINTS = 0.10
+MIN_FLIGHTS = 300
+
+
+def bucket_precipitation(precipitation: float) -> str:
+    """Rain bucket label for a rainy hour's precipitation (mm)"""
+    if precipitation < 0.5:
+        return "0.1–0.4"
+    elif precipitation < 1.0:
+        return "0.5–0.9"
+    elif precipitation < 2.5:
+        return "1–2.4"
+    else:
+        return "2.5+"
+
+
+def to_airport_bucket_difference(row: tuple) -> tuple:
+    """
+    Same as to_airport_difference, keyed by airport and rain bucket
+    - from:  ((airport, month, hour), ((delayed, precipitation), dry_flights_delay_rate))
+    - to: ((airport, rain bucket), (delayed - dry_flights_delay_rate, 1))
+    """
+    airport, month, hour = row[0]
+    (delayed, precipitation), dry_flights_delay_rate = row[1]
+    return (
+        (airport, bucket_precipitation(precipitation)),
+        (delayed - dry_flights_delay_rate, 1),
+    )
+
+
+# Rain sensitivity per airport and rain bucket: the average difference over those rainy flights
+# ((airport, rain bucket), (sensitivity, number of rainy flights))
+airport_precipitaion_bucket_sensitivity = (
+    rainy_flights_with_dry_rate.map(to_airport_bucket_difference)
+    .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
+    .mapValues(lambda totals: (totals[0] / totals[1], totals[1]))
+    .collect()
+)
+
+print(sorted(airport_precipitaion_bucket_sensitivity)[:4])
+
+# COMMAND ----------
+
+
+def find_threshold(buckets: dict) -> str:
+    threshold = "No clear threshold"
+    for rain_bucket in reversed(RAIN_BUCKETS):
+        sensitivity, flights = buckets.get(rain_bucket, (0, 0))
+        if flights < MIN_FLIGHTS:
+            continue
+        if sensitivity < THRESHOLD_POINTS:
+            break
+        threshold = rain_bucket
+    return threshold
+
+
+# Output: {airport: {rain bucket: (sensitivity, flights)}}
+buckets_by_airport = {}
+for (airport, rain_bucket), result in airport_precipitaion_bucket_sensitivity:
+    if airport not in buckets_by_airport:
+        buckets_by_airport[airport] = {}
+    buckets_by_airport[airport][rain_bucket] = result
+
+# Get t hresholds for each aiprot for visualization
+thresholds = {
+    airport: find_threshold(buckets) for airport, buckets in buckets_by_airport.items()
+}
+
+for airport, (sensitivity, rainy_flight_count) in airport_rain_sensitivity.collect():
+    print(f"{airport}: {100 * sensitivity} points, threshold {thresholds[airport]}")
