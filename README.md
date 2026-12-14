@@ -1,8 +1,7 @@
 # Weather and Flight Delays
 
-**Group:** The-Flying-Delays
-**Scope:** Calendar year 2025
-**Final submission:** Dec 16, 2026
+**Group:** The-Flying-Delays  
+**Scope:** Calendar year 2025  
 
 ## Team Members
 
@@ -136,9 +135,9 @@ We've all been there, sitting at the airport amidst inconvenient weather, just p
 
 
 
-## Notebooks and Run Order (HW3)
+## Notebooks and Run Order
 
-Run the scripts in numeric order, **01 → 15**, on the team's dedicated (non-Serverless) Databricks cluster. Steps 01–10 load the raw data into GCS and save pre-processed RDDs to `gs://flying-delays/clean/`. The analysis notebooks (11–15) only read those clean RDDs, so they can run in any order once 01–10 are done. All processing uses RDDs. GCP credentials come from Databricks Secrets via `config/gcp` (each notebook starts with `%run ../../config/gcp`).
+Run the scripts in numeric order, from 01 to 15, on the Databricks cluster. Steps 01–10 load the raw data into GCS and save RDDs to `gs://flying-delays/clean/`. The analysis notebooks (11–15) only read the clean RDDs, so they can run in any order once 01–10 are done. All processing uses RDDs. GCP credentials come from Databricks Secrets specified in `config/gcp` (each notebook starts with `%run ../../config/gcp`).
 
 ### Load and pre-process (01–10)
 
@@ -167,7 +166,7 @@ Run the scripts in numeric order, **01 → 15**, on the team's dedicated (non-Se
 
 ### Efficiency changes in the analysis notebooks
 
-Each change is explained in a markdown cell next to the code. Details and timings are in the HW3 report.
+Each change is explained in a markdown cell next to the code. More details are in the report.
 
 | Notebook | Changes |
 |---|---|
