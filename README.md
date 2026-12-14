@@ -42,6 +42,7 @@ We've all been there, sitting at the airport amidst inconvenient weather, just p
 | Cancelled | Boolean | Flight cancelled |
 | Diverted | Boolean | Flight diverted |
 | WeatherDelay | Float | Minutes of arrival delay due to extreme weather |
+| Tail_Number | String | Aircraft identifier |
 
 ### 2. Weather (Open-Meteo Historical Weather API)
 **URL:** https://open-meteo.com/en/docs/historical-weather-api
