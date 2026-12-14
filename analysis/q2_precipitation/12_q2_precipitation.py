@@ -1,4 +1,41 @@
 # Databricks notebook source
+# MAGIC %md
+# MAGIC # Q2: Which of the 25 busiest US airports are most sensitive to rain, and at what precipitation level do departure delays start to rise at each airport?
+# MAGIC
+# MAGIC **Definitions for the Analysis**
+# MAGIC - **Delayed**: departed 15 or more minutes behind schedule.
+# MAGIC - **Dry flight**: no rain in the scheduled departure hour (0 mm precipitation).
+# MAGIC - **Wet flight**: rain in the scheduled departure hour (more than 0 mm precipitation).
+# MAGIC - **Sensitivity**: extra delayed flights per 100 departures for wet flights, compared with dry flights at the same airport, month and hour.
+# MAGIC - **Threshold**: the lightest rain bucket (mm) with a sensitivity of 10 or more that stays at 10 or more in every heavier bucket. Buckets with fewer than 300 flights are skipped.
+# MAGIC
+# MAGIC **Analysis Tables**
+# MAGIC - Rain sensitivity of each airport, ranked from most to least sensitive, with the number of wet flights
+# MAGIC - Rain threshold of each airport
+# MAGIC
+# MAGIC **Visualizations**
+# MAGIC - Heatmap of extra delayed flights per 100 departures by airport and rain bucket, with each airport's threshold outlined (generated with Claude)
+# MAGIC
+# MAGIC **Data used**
+# MAGIC - **Delays**: BTS on-time records, one line per flight.
+# MAGIC     - Location: gs://flying-delays/clean/delays/ and gs://flying-delays/clean/delays_columns.csv
+# MAGIC     - Produced by: ingest/flights/06_flights_create_rdd.ipynb
+# MAGIC - **Weather**: hourly weather per airport.
+# MAGIC     - Location: gs://flying-delays/clean/weather/
+# MAGIC     - Produced by: transform/weather/04_transform_weather.py
+# MAGIC - **Airports**:
+# MAGIC     - Location: gs://flying-delays/clean/airports/
+# MAGIC     - Produced by: transform/airports/02_transform_airports.ipynb
+# MAGIC
+# MAGIC **Cluster Configuration**
+# MAGIC  - Cluster: The-Flying-Delays Cluster 3 (dedicated, not Serverless)
+# MAGIC  - Runtime: 18 LTS (Spark 4.1.0, Scala 2.13), Photon off
+# MAGIC  - Workers: 0 (single node), no autoscaling
+# MAGIC  - Driver: n2-standard-4 (16 GB, 4 cores)
+# MAGIC  - Spark config: Defaults. GCP credentials from Databricks Secrets via %run ../../config/gcp
+
+# COMMAND ----------
+
 # MAGIC %run ../../config/gcp
 
 # COMMAND ----------
