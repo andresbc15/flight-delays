@@ -136,15 +136,46 @@ We've all been there, sitting at the airport amidst inconvenient weather, just p
 
 
 
-## Analysis Notebooks (HW3)
+## Notebooks and Run Order (HW3)
 
-**Run order:** every script is numbered in the order to run it, `01` → `15`: airports (01–02) → weather (03–04, needs the clean airports) → airport–weather join (05) → flights (06) → aircraft (07–08) → FAA activity (09–10) → analyses Q1–Q5 (11–15). Each analysis notebook only reads pre-processed data from `gs://flying-delays/clean/`. All processing uses RDDs on the team's dedicated (non-Serverless) Databricks cluster; GCP credentials come from Databricks Secrets via `config/gcp` (each notebook starts with `%run ../../config/gcp`).
+Run the scripts in numeric order, **01 → 15**, on the team's dedicated (non-Serverless) Databricks cluster. Steps 01–10 load the raw data into GCS and save pre-processed RDDs to `gs://flying-delays/clean/`. The analysis notebooks (11–15) only read those clean RDDs, so they can run in any order once 01–10 are done. All processing uses RDDs. GCP credentials come from Databricks Secrets via `config/gcp` (each notebook starts with `%run ../../config/gcp`).
 
-| Notebook | Question | Input (GCS) | Output (GCS) |
-|---|---|---|---|
-| `analysis/q4_weather_routes/14_q4_weather_sensitive_routes.ipynb` | Q4: Do weather delays affect some routes more than others? Joins each flight to measured weather at its origin (departure hour) and destination (arrival hour), compares each route's delay rate in bad vs. good weather, ranks routes and charts the top 15. Also reports the team's origin-only definition alongside, and how much destination weather adds. | `clean/delays/`, `clean/delays_columns.csv`, `clean/weather/` | `analysis/q4_weather_routes/` (CSV of ranked routes, both-ends and origin-only sensitivity) |
+### Load and pre-process (01–10)
 
-**Efficiency (Q4 notebook):** filtering and projecting early, broadcast variables (study airports and the weather lookup, replacing two shuffle joins: ~4× faster in testing), a single `reduceByKey` instead of `reduceByKey` + `groupByKey`, and `cache()`/`unpersist()` for reused RDDs. Each change is explained in a markdown cell next to the code, with before/after timings.
+| # | Script | What it does | Reads | Writes (`gs://flying-delays/…`) |
+|---|---|---|---|---|
+| 01 | `ingest/airports/01_ingest_airports.ipynb` | Downloads the OurAirports CSV and saves the raw rows | OurAirports (web) | `raw/airports/` |
+| 02 | `transform/airports/02_transform_airports.ipynb` | Keeps the 25 study airports (busiest US airports in 2025) | `raw/airports/` | `clean/airports/` |
+| 03 | `ingest/weather/03_ingest_weather.py` | Fetches 2025 hourly weather for each study airport from the Open-Meteo archive API | `clean/airports/`, Open-Meteo (web) | `raw/weather/` (one JSON per airport) |
+| 04 | `transform/weather/04_transform_weather.py` | Flattens the JSON into one row per airport per hour (2025 only) | `raw/weather/*.json` | `clean/weather/` |
+| 05 | `transform/combine/05_join_airport_and_weather.ipynb` | Joins the clean airports to their hourly weather and shows a lookup by airport (not saved) | `clean/airports/`, `clean/weather/` | — |
+| 06 | `ingest/flights/06_flights_create_rdd.ipynb` | Loads the 12 monthly 2025 BTS on-time files, drops malformed rows and keeps the needed columns | `raw/delays/ontime_2025_*.csv` | `clean/delays/`, `clean/delays_columns.csv` |
+| 07 | `ingest/aircraft/07_ingest_aircraft.ipynb` | Loads the FAA registry (`MASTER`, `DEREG`, `ACFTREF`), drops owner names and addresses, and saves keyed pair RDDs | `raw/aircraft/` | `clean/aircraft/master_pair`, `dereg_pair`, `ref_pair` |
+| 08 | `transform/aircraft/08_transform_aircraft.ipynb` | Combines current and past registrations with model details, adds registration periods and the `N`-prefixed tail number used to join flights | `clean/aircraft/*_pair` | `clean/aircraft/aircrafts` |
+| 09 | `ingest/faa_activity/09_ingest_raw_faa_activity.py` | Runs locally: downloads the FAA 2025 airport operations report (request in `faa_report_payload.txt`) and uploads it | FAA ASPM (web) | `raw/faa_activity/airport_operations_2025.xls` |
+| 10 | `transform/faa_activity/10_transform_faa_activity.ipynb` | Parses the report into daily operations per airport | `raw/faa_activity/` | `clean/faa_activity/airport_operations_2025` |
+
+### Analysis and visualization (11–15)
+
+| # | Notebook | Question | What it does | Reads (`clean/…`) |
+|---|---|---|---|---|
+| 11 | `analysis/q1_carriers_routes/11_q1_carrier_route_delay.ipynb` | Which carriers, routes and airports have the most severe delays? | Computes delay rate, minutes late when delayed, 60+ minute delay rate and cancellation rate per carrier and route, and combines them into a severity rank. Charts the carriers, the 15 most severe routes and a monthly map of bad-outcome rates by airport. | `delays/`, `delays_columns.csv`, `airports/` |
+| 12 | `analysis/q2_precipitation/12_q2_precipitation.py` | Which of the 25 airports are most sensitive to rain, and at what rain level do departure delays start to rise? | Compares each rainy departure with dry flights at the same airport, month and hour. Ranks airports by the extra delay and finds each airport's rain threshold. | `delays/`, `delays_columns.csv`, `weather/`, `airports/` |
+| 13 | `analysis/q3_aircraft_age/13_q3_aircraft_analysis.ipynb` | Do older aircraft have more delays? | Joins flights to the aircraft registry by tail number and compares delay rates by aircraft age group, model family and airline. | `delays/`, `aircraft/aircrafts/`, `airports/` |
+| 14 | `analysis/q4_weather_routes/14_q4_weather_sensitive_routes.ipynb` | Which routes are most affected by bad weather? | Looks up the weather at each flight's origin and destination, compares each route's late-arrival rate in bad vs. good weather, ranks the routes and charts the top 15. Also reports the team's origin-only definition for comparison. Saves the ranked routes to `gs://flying-delays/analysis/q4_weather_routes/`. | `delays/`, `delays_columns.csv`, `weather/` |
+| 15 | `analysis/q5_root_cause/15_q5_root_cause.ipynb` | Does the delay come from the aircraft, the carrier or the weather? | Starts from a baseline (new aircraft, good weather, the carrier with the lowest airport-day-adjusted delay) and measures how much an old aircraft, bad weather or a worse carrier adds to the average departure delay. | `delays/`, `aircraft/master_pair`, `weather/`, `airports/` |
+
+### Efficiency changes in the analysis notebooks
+
+Each change is explained in a markdown cell next to the code. Details and timings are in the HW3 report.
+
+| Notebook | Changes |
+|---|---|
+| 11 (Q1) | Filter and project early; `reduceByKey` instead of `groupByKey`; `cache()` reused RDDs; `takeOrdered` instead of a full sort; aggregate before joining |
+| 12 (Q2) | Filter before the join; `reduceByKey` instead of `groupByKey`; `cache()` reused RDDs; removed debug actions; collect once and reuse |
+| 13 (Q3) | Broadcast the airport codes; filter before the join; `reduceByKey` instead of `groupByKey`; `cache()` reused RDDs |
+| 14 (Q4) | Broadcast the study airports; filter and project early; broadcast weather lookup instead of two shuffle joins (5.1× faster on the cluster); one `reduceByKey` instead of `reduceByKey` + `groupByKey`; `cache()`/`unpersist()` reused RDDs |
+| 15 (Q5) | Broadcast a lookup dictionary (cell 10: ~30 s → ~8 s); filter to the 25 study airports |
 
 ## Requirements
 
