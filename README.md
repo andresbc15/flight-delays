@@ -179,7 +179,19 @@ Each change is explained in a markdown cell next to the code. Details and timing
 
 ## Requirements
 
-See `requirements.txt`.
+Python packages (also listed in `requirements.txt`):
+
+| Package | Used for |
+|---|---|
+| `pyspark` | RDD processing in every notebook (provided by the Databricks runtime; installs `py4j` with it) |
+| `pandas` | Showing collected results as tables; parsing the airports CSV and the FAA report |
+| `plotly` | Charts in the analysis notebooks (Q1–Q5) |
+| `numpy` | Correlation between aircraft age and delay rate in Q3 (`np.corrcoef`) |
+| `requests` | Downloading the Open-Meteo weather and the FAA report |
+| `google-cloud-storage` | Reading and uploading files in the GCS bucket outside Spark |
+| `google-auth` | Service-account credentials for GCS (`config/gcp`) |
+| `python-dotenv` | Loading the local `.env` key for the FAA ingest script (09) |
+| `lxml` | Parsing the FAA report with `pd.read_html` |
 
 ---
 
@@ -202,7 +214,6 @@ flight-delays/
 ├── config/                                  # Secrets stored in databricks are pulled here
 │   ├── __init__.py
 │   ├── gcp.py
-│   ├── settings.py
 │   └── utils.ipynb
 ├── ingest/                                  # Load and extract each data from each source into GCP
 │   ├── aircraft/

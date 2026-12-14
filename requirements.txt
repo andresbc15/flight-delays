@@ -1,6 +1,5 @@
 pandas
 plotly
-gcsfs
 pyspark
 numpy
 requests
