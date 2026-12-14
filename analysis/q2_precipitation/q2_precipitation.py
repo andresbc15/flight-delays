@@ -23,7 +23,6 @@ delays_columns = bucket.blob(DELAYS_COLUMNS_FILE).download_as_text().strip().spl
 # Download the flight delays data
 delays = sc.textFile(CLEAN_DELAYS_PATH).map(lambda x: x.split(","))
 
-print(delays.count())
 print(dict(zip(delays_columns, delays.first())))
 
 # COMMAND ----------
@@ -63,7 +62,6 @@ flights = (
     .map(to_flight_row)
 )
 
-print(flights.count())
 print(flights.take(3))
 
 # COMMAND ----------
@@ -91,7 +89,6 @@ weather = (
     .map(to_weather_record)
 )
 
-print(weather.count())
 print(weather.take(3))
 
 # COMMAND ----------
@@ -99,7 +96,6 @@ print(weather.take(3))
 # Joins on (airport, date, hour)
 flights_weather = flights.join(weather)
 
-print(flights_weather.count())
 print(flights_weather.take(3))
 
 # COMMAND ----------
@@ -124,7 +120,6 @@ flights_by_comparison_group = flights_weather.map(to_comparison_record).cache()
 dry_flights = flights_by_comparison_group.filter(lambda row: row[1][1] == 0)
 rainy_flights = flights_by_comparison_group.filter(lambda row: row[1][1] > 0)
 
-print(dry_flights.count(), rainy_flights.count())
 print(rainy_flights.take(3))
 
 # COMMAND ----------
@@ -138,16 +133,14 @@ dry_flights_delay_rate = (
     .mapValues(lambda totals: totals[0] / totals[1])
 )
 
-print(dry_flights_delay_rate.count())
 print(dry_flights_delay_rate.take(3))
 
 # COMMAND ----------
 
 # Join the dry flights baseline delay rate to rainy flights
-rainy_flights_with_dry_rate = rainy_flights.join(dry_flights_delay_rate)
-
+# Cached this because airport sensitivity and airport-bucket sensitivity both use it
 # Rainy flights whose comparison group has no dry flights get dropped by the join
-print(rainy_flights.count() - rainy_flights_with_dry_rate.count())
+rainy_flights_with_dry_rate = rainy_flights.join(dry_flights_delay_rate).cache()
 
 
 def to_airport_difference(row: tuple) -> tuple:
@@ -169,15 +162,17 @@ airport_rain_sensitivity = (
     .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
     .mapValues(lambda totals: (totals[0] / totals[1], totals[1]))
     .sortBy(lambda row: row[1][0], ascending=False)
+    .collect()
 )
 
 for airport, (
     sensitivity_score,
     num_rainy_flights,
-) in airport_rain_sensitivity.collect():
+) in airport_rain_sensitivity:
     print(
         f"{airport}: {100 * sensitivity_score} percentage points ({num_rainy_flights} rainy flights)"
     )
+
 # COMMAND ----------
 
 # Bucket the precipitation (mm)
@@ -252,12 +247,12 @@ thresholds = {
     airport: find_threshold(buckets) for airport, buckets in buckets_by_airport.items()
 }
 
-for airport, (sensitivity, rainy_flight_count) in airport_rain_sensitivity.collect():
+for airport, (sensitivity, rainy_flight_count) in airport_rain_sensitivity:
     print(f"{airport}: {100 * sensitivity} points, threshold {thresholds[airport]}")
 
 # COMMAND ----------
 
-# AI generated: threshold heatmap by airport and rain bucket
+# The following section is Claude generated: threshold heatmap by airport and rain bucket
 import math
 
 import pandas as pd
@@ -266,7 +261,7 @@ import plotly.express as px
 THRESHOLD_ORDER = RAIN_BUCKETS + ["No clear threshold"]
 
 # {airport: (sensitivity, number of rainy flights)}
-sensitivity_by_airport = dict(airport_rain_sensitivity.collect())
+sensitivity_by_airport = dict(airport_rain_sensitivity)
 
 # Staircase order: lightest threshold at the top, most sensitive first within each threshold
 airport_order = sorted(
