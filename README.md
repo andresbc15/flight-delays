@@ -137,11 +137,11 @@ We've all been there, sitting at the airport amidst inconvenient weather, just p
 
 ## Analysis Notebooks (HW3)
 
-**Run order:** `ingest/*/01_*` (raw data into GCS) → `transform/*/02_*` (pre-processed RDDs in `gs://flying-delays/clean/`) → `analysis/*/03_*` (EDA and visualizations). Each analysis notebook only reads pre-processed data from GCS, so the analysis notebooks can run in any order once the `01`/`02` steps are done. All processing uses RDDs on the team's dedicated (non-Serverless) Databricks cluster; GCP credentials come from Databricks Secrets via `config/gcp` (each notebook starts with `%run ../../config/gcp`).
+**Run order:** `ingest/*/01_*` (raw data into GCS) → `transform/*/02_*` (pre-processed RDDs in `gs://flying-delays/clean/`) → `analysis/*/` (EDA and visualizations). Each analysis notebook only reads pre-processed data from GCS, so the analysis notebooks can run in any order once the `01`/`02` steps are done. All processing uses RDDs on the team's dedicated (non-Serverless) Databricks cluster; GCP credentials come from Databricks Secrets via `config/gcp` (each notebook starts with `%run ../../config/gcp`).
 
 | Notebook | Question | Input (GCS) | Output (GCS) |
 |---|---|---|---|
-| `analysis/q4_weather_routes/03_q4_weather_sensitive_routes.ipynb` | Q4: Do weather delays affect some routes more than others? Joins each flight to measured weather at its origin (departure hour) and destination (arrival hour), compares each route's delay rate in bad vs. good weather, ranks routes and charts the top 15. Also reports the team's origin-only definition alongside, and how much destination weather adds. | `clean/delays/`, `clean/delays_columns.csv`, `clean/weather/` | `analysis/q4_weather_routes/` (CSV of ranked routes, both-ends and origin-only sensitivity) |
+| `analysis/q4_weather_routes/q4_weather_sensitive_routes.ipynb` | Q4: Do weather delays affect some routes more than others? Joins each flight to measured weather at its origin (departure hour) and destination (arrival hour), compares each route's delay rate in bad vs. good weather, ranks routes and charts the top 15. Also reports the team's origin-only definition alongside, and how much destination weather adds. | `clean/delays/`, `clean/delays_columns.csv`, `clean/weather/` | `analysis/q4_weather_routes/` (CSV of ranked routes, both-ends and origin-only sensitivity) |
 
 **Efficiency (Q4 notebook):** filtering and projecting early, broadcast variables (study airports and the weather lookup, replacing two shuffle joins: ~4× faster in testing), a single `reduceByKey` instead of `reduceByKey` + `groupByKey`, and `cache()`/`unpersist()` for reused RDDs. Each change is explained in a markdown cell next to the code, with before/after timings.
 
@@ -161,7 +161,7 @@ flight-delays/
 │   ├── q2_precipitation/
 │   ├── q3_aircraft_age/
 │   ├── q4_weather_routes/
-│   │   └── 03_q4_weather_sensitive_routes.ipynb
+│   │   └── q4_weather_sensitive_routes.ipynb
 │   └── q5_root_cause/
 ├── config/                                  # Secrets stored in databricks are pulled here
 │   ├── gcp.py
